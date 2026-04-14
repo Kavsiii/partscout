@@ -26,3 +26,15 @@ def test_empty_assembly_and_degraded_ranking():
     degraded = search("drive belt", parts, dense, Unavailable())
     assert not missing["parts"] and not missing["degraded"]
     assert degraded["degraded"] and [part.code for part in degraded["parts"]] == degraded["candidates"][:3]
+
+
+def test_a_compatible_successor_has_partial_credit():
+    from app.benchmark import row_metrics
+    from app.catalog import catalog
+
+    parts = catalog()
+    expected = next(part for part in parts if part.successor)
+    successor = next(part for part in parts if part.code == expected.successor)
+    report = row_metrics([successor.code], [successor], expected)
+    assert report["recall"] == .5 and report["top1"] == 0
+    assert 0 < report["ndcg"] < 1
